@@ -9,6 +9,8 @@
     :root {
       color-scheme: light;
       --ink: #203b36;
+      --ink-2: #FF4FD8;
+      --ink-3: #4FF8FF;
       --muted: #6c7f84;
       --green: #176344;
       --green-dark: #123b30;
@@ -75,7 +77,30 @@
     .holiday-character:nth-child(3) { animation-delay: .7s; }
     .eyebrow { color: #f0cf75; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
     h1 { margin: 7px 0 3px; color: var(--green-dark); font-size: clamp(27px, 5vw, 40px); }
-    .app-header h1 { color: #fff; text-shadow: 0 2px 14px #061e18aa; }
+    .app-header h1 { color: #fff3d2; }
+    .fx-negative {
+      --ink: currentColor;
+      position: relative;
+      display: inline-block;
+      font: 600 28px/1.2 "JetBrains Mono", monospace;
+      letter-spacing: .08em;
+      color: var(--ink);
+      padding: .18em .22em;
+      text-shadow:
+        0 0 10px color-mix(in srgb, var(--ink-2) 18%, transparent),
+        0 0 14px color-mix(in srgb, var(--ink-3) 14%, transparent);
+    }
+    .fx-negative::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 34%;
+      background: var(--ink);
+      mix-blend-mode: difference;
+      animation: fx-negative 2.4s ease-in-out infinite alternate;
+    }
     .subtitle { margin: 5px 0 0; color: #d6e8df; font-size: 13px; }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
     .panel { border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: 0 12px 36px #16382d09; }
@@ -166,6 +191,10 @@
       0%, 100% { transform: translateY(0); }
       50% { transform: translateY(-6px); }
     }
+    @keyframes fx-negative {
+      0% { left: 0; transform: translateX(0); }
+      100% { left: 100%; transform: translateX(-100%); }
+    }
     @keyframes winner-pop {
       0% { opacity: 0; transform: translateY(22px) scale(.78) rotate(-3deg); }
       70% { opacity: 1; transform: translateY(-4px) scale(1.04) rotate(1deg); }
@@ -179,11 +208,13 @@
       .topbar { padding: 17px 0; }
       .app-header { align-items: flex-start; flex-wrap: wrap; }
       .holiday-friends { margin-left: auto; }
+      .fx-negative { font-size: clamp(16px, 5vw, 22px); letter-spacing: .04em; }
       .wheel-panel { padding: 18px 12px; }
       .wheel-stage { width: min(100%, 360px); }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+      .fx-negative::after { animation: none !important; }
     }
   </style>
 </head>
@@ -206,7 +237,7 @@
     <div class="app-header">
       <div>
         <div class="eyebrow">🎄 CHRISTMAS · NEW YEAR 2570 🎁</div>
-        <h1>วงล้อสุ่มของขวัญ</h1>
+        <h1 class="fx-negative">วงล้อสุ่มของขวัญ</h1>
         <p class="subtitle">ใส่รายชื่อ แล้วหมุนวงล้อเพื่อสุ่มผู้โชคดี</p>
       </div>
       <div class="holiday-friends" aria-label="ตัวการ์ตูนคริสต์มาส">
@@ -462,23 +493,53 @@
         wheelContext.restore();
       }
 
-      function drawLeaf(x, y, size, angle) {
+      const giftStyles = [
+        { body: "#b64235", lid: "#d6a53a", ribbon: "#f7e3ab", width: .68, height: .48, ribbonPattern: "vertical", bowWidth: .32, bowHeight: .24 },
+        { body: "#176344", lid: "#b64235", ribbon: "#f7e3ab", width: .58, height: .56, ribbonPattern: "cross", bowWidth: .29, bowHeight: .22 },
+        { body: "#4788a7", lid: "#dceef5", ribbon: "#fff", width: .76, height: .4, ribbonPattern: "horizontal", bowWidth: .35, bowHeight: .2 },
+        { body: "#8053a3", lid: "#bf8ab3", ribbon: "#f7e3ab", width: .64, height: .5, ribbonPattern: "cross", bowWidth: .27, bowHeight: .25 }
+      ];
+
+      function drawGiftBox(x, y, size, angle, styleIndex) {
         wheelContext.save();
         wheelContext.translate(x, y);
         wheelContext.rotate(angle);
+        const style = giftStyles[styleIndex % giftStyles.length];
+        const bodyWidth = size * style.width;
+        const bodyHeight = size * style.height;
+        const bodyX = -bodyWidth / 2;
+        const bodyY = -bodyHeight * .25;
+        const lidHeight = size * .15;
+        const lidY = bodyY - lidHeight;
+        wheelContext.fillStyle = style.body;
+        wheelContext.fillRect(bodyX, bodyY, bodyWidth, bodyHeight);
+        wheelContext.strokeStyle = style.ribbon;
+        wheelContext.lineWidth = Math.max(.7, size * .025);
+        wheelContext.strokeRect(bodyX, bodyY, bodyWidth, bodyHeight);
+        wheelContext.fillStyle = style.lid;
+        wheelContext.fillRect(bodyX - size * .06, lidY, bodyWidth + size * .12, lidHeight);
+        wheelContext.fillStyle = style.ribbon;
+        if (style.ribbonPattern !== "horizontal") {
+          wheelContext.fillRect(-size * .065, lidY, size * .13, bodyHeight + lidHeight);
+        }
+        if (style.ribbonPattern !== "vertical") {
+          wheelContext.fillRect(bodyX, bodyY + bodyHeight * .4, bodyWidth, size * .1);
+        }
+        const bowY = lidY + lidHeight * .2;
+        const loopWidth = size * style.bowWidth;
+        const loopHeight = size * style.bowHeight;
         wheelContext.beginPath();
-        wheelContext.moveTo(-size / 2, 0);
-        wheelContext.quadraticCurveTo(0, -size * .42, size / 2, 0);
-        wheelContext.quadraticCurveTo(0, size * .42, -size / 2, 0);
-        wheelContext.closePath();
-        wheelContext.fillStyle = "#0b3d2b";
+        wheelContext.moveTo(0, bowY);
+        wheelContext.bezierCurveTo(-loopWidth * .4, bowY - loopHeight, -loopWidth * 1.2, bowY - loopHeight, -loopWidth, bowY - loopHeight * .3);
+        wheelContext.bezierCurveTo(-loopWidth * .8, bowY + loopHeight * .3, -loopWidth * .25, bowY + loopHeight * .12, 0, bowY);
+        wheelContext.bezierCurveTo(loopWidth * .4, bowY - loopHeight, loopWidth * 1.2, bowY - loopHeight, loopWidth, bowY - loopHeight * .3);
+        wheelContext.bezierCurveTo(loopWidth * .8, bowY + loopHeight * .3, loopWidth * .25, bowY + loopHeight * .12, 0, bowY);
+        wheelContext.fillStyle = style.ribbon;
         wheelContext.fill();
-        wheelContext.strokeStyle = "rgba(214, 165, 58, .85)";
-        wheelContext.lineWidth = Math.max(.8, size * .045);
         wheelContext.beginPath();
-        wheelContext.moveTo(-size * .36, 0);
-        wheelContext.quadraticCurveTo(0, -size * .04, size * .36, 0);
-        wheelContext.stroke();
+        wheelContext.arc(0, bowY, size * .055, 0, Math.PI * 2);
+        wheelContext.fillStyle = style.lid;
+        wheelContext.fill();
         wheelContext.restore();
       }
 
@@ -501,11 +562,12 @@
           wheelContext.fill();
           for (let point = 0; point < 12; point += 1) {
             const angle = (Math.PI * 2 * point) / 12;
-            drawLeaf(
+            drawGiftBox(
               center + Math.cos(angle) * radius * .56,
               center + Math.sin(angle) * radius * .56,
               size * .08,
-              angle + Math.PI / 2
+              angle + Math.PI / 2,
+              point
             );
             drawSparkle(
               center + Math.cos(angle) * radius * .82,
